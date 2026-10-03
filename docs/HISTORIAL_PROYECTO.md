@@ -116,3 +116,56 @@ Verificación en código de la persistencia de las condiciones y validaciones l�
 ### Resultado
 
 La aplicación conserva exactamente su funcionamiento previo.
+
+## Fase 1 — Diseño de arquitectura
+
+### Objetivo
+
+Diseñar y documentar la arquitectura del sistema para permitir la evolución desde una verificación estática hacia una plataforma institucional robusta, segura y escalable para consultar múltiples títulos académicos.
+
+### Estado anterior
+
+La arquitectura del sistema era puramente frontend y estática, con hardcodeo del código de verificación, falta de base de datos y nula seguridad para el acceso y listado de títulos y descargas de PDFs, limitando gravemente su uso masivo y su administración.
+
+### Alcance autorizado
+
+Se autorizó exclusivamente la creación del documento `docs/ARQUITECTURA.md` y la actualización de `docs/HISTORIAL_PROYECTO.md`. Se prohibió alterar configuraciones, código, interfaz gráfica o infraestructura.
+
+### Arquitectura seleccionada
+
+Se estableció una arquitectura por capas basada en:
+- Frontend público simple y sin información sensible (HTML/CSS/JS).
+- Backend (Node.js/Express recomendado) encargado de la lógica y la seguridad.
+- Base de datos (PostgreSQL recomendada) para registros, estados e historial.
+- Almacenamiento seguro externo al sitio público para los documentos PDF.
+- Y en el futuro, un panel administrativo autenticado para gestión.
+
+### Decisiones tomadas
+
+- Adoptar un enfoque de evolución paulatina, de modo que el sistema estático no deje de funcionar hasta la puesta de fase productiva.
+- Migrar validaciones, códigos secretos, y gestión de descargas (PDF) enteramente a la responsabilidad del Backend.
+- No anclar todavía versiones específicas de la tecnología o stack en piedra hasta definir la viabilidad institucional.
+
+### Elementos preservados
+
+Se conservó inalterable la totalidad del proyecto fuente (archivos HTML, CSS, JavaScript, PDF, e imágenes) garantizando el funcionamiento preexistente de la web.
+
+### Archivos modificados
+
+- `docs/HISTORIAL_PROYECTO.md` (para agregar este registro)
+
+### Archivos añadidos
+
+- `docs/ARQUITECTURA.md`
+
+### Riesgos o decisiones pendientes
+
+Quedan pendientes decisiones vinculadas al entorno de producción de la institución: servidores/hosting, dominios, autenticación administrativa, origen de datos históricos y estrategia final de copias de resguardo.
+
+### Pruebas realizadas
+
+Se efectuó una validación estricta para asegurar que ninguna modificación excedió la redacción de los dos documentos permitidos, preservándose el flujo actual en `index.html`.
+
+### Próximo paso
+
+Esperar la orden para iniciar la Fase 2: Backend y base de datos.
