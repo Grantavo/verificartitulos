@@ -1,0 +1,16 @@
+{
+  "name": "verificartitulos-backend",
+  "version": "1.0.0",
+  "description": "Backend para sistema de consulta de títulos",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "db:migrate": "node scripts/migrate.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "pg": "^8.13.0"
+  }
+}
