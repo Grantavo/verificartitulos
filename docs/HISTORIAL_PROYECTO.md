@@ -221,7 +221,10 @@ Se configuró el acceso seguro mediante `DATABASE_URL` y variables inyectadas me
 
 1. Se verificó con `npm install` la instalación libre de errores de sintaxis en `package.json`.
 2. Se testeó que el backend inicia y responde al endpoint de salud.
-3. **Limitación de pruebas:** La validación real de la conexión y creación de la tabla en base de datos quedó en espera, documentado así explícitamente, ya que no se nos autorizó ni proporcionó una instancia de PostgreSQL abierta o instalada localmente durante este ciclo.
+3. Se creó una instancia PostgreSQL en Neon para el entorno de desarrollo actual, la cual reportó el nombre de base de datos `neondb`.
+4. El backend se conectó exitosamente mediante la variable de entorno `DATABASE_URL`.
+5. Se ejecutó la migración inicial mediante `npm run db:migrate`. El resultado fue exitoso y la tabla `titulos` quedó creada físicamente en PostgreSQL. No se insertaron datos académicos reales.
+6. Se constató la aparición de una advertencia de compatibilidad futura en la librería `pg` asociada al parámetro `sslmode=require`. Dicha advertencia no impidió la conexión ni la migración, y no constituye un fallo actual (solo requerirá revisión en una futura actualización mayor de `pg`).
 
 ### Elementos preservados
 
@@ -250,4 +253,93 @@ Se configuró el acceso seguro mediante `DATABASE_URL` y variables inyectadas me
 
 - Implementar la ruta real `POST /api/titulos/verificar`.
 - Conectar (ahora sí) el JavaScript frontend con el backend en lugar de hacer la validación localmente.
-- Disponer del servicio final de PostgreSQL para probar la migración y verificar consultas.
+
+## Fase 3A — API de consulta de títulos
+
+### Objetivo
+Implementar la ruta real `POST /api/titulos/verificar` en el backend para realizar consultas contra la tabla `titulos` de la base de datos PostgreSQL, reemplazando la simulación local de forma escalable.
+
+### Endpoint creado
+Se habilitó la ruta `POST /api/titulos/verificar` en el servidor backend Express, encargada de recibir, validar y procesar la petición con el código.
+
+### Validación
+Se configuró validación estricta para garantizar que el `codigo` recibido:
+- exista.
+- sea una cadena de texto (string).
+- no esté vacío (se comprueba la longitud tras aplicar `.trim()`).
+- conserve el uso de mayúsculas/minúsculas original.
+- tenga una longitud razonable (menor o igual a 200 caracteres) para prevenir abusos.
+
+### Uso de SHA-256
+Para proteger la integridad de los datos e imposibilitar ataques de extracción directa de códigos, la aplicación ya no compara los códigos de verificación recibidos en texto plano. En su lugar, el backend utiliza el módulo nativo `crypto` de Node.js para calcular en tiempo real el SHA-256 del código recibido y compara dicho hash con la columna `codigo_verificacion_hash` de la base de datos.
+
+### Consulta parametrizada
+Se construyó la lógica de servicio de títulos con consultas de SQL estrictamente parametrizadas (`pool.query(..., [hash])`) de manera que jamás se concatene la entrada del usuario directamente dentro de la orden SQL.
+
+### Información pública devuelta
+El backend sólo retorna datos requeridos para presentar el resultado visual del documento. Expresamente se configuró para NO retornar el `id` interno, el `codigo_verificacion_hash`, las claves privadas, credenciales o stack traces. Solo devuelve: `nombreTitular`, `documentoEnmascarado`, `programa`, `tituloOtorgado`, `fechaGrado` (formateada como string YYYY-MM-DD), `numeroActa`, `numeroRegistro` y el `estado`.
+
+### Manejo de errores
+Se implementó un manejo de errores robusto.
+- Errores lógicos o si no se encuentra el título devuelven `HTTP 404` con `{ "encontrado": false, "mensaje": "..." }`.
+- Errores de ejecución interna en PostgreSQL o del propio servidor retornan `HTTP 500` con `{ "error": "Error interno del servidor." }`.
+El error técnico en sí sólo se registra por consola internamente para no exponer metadatos u operaciones al atacante.
+
+### Pruebas realizadas contra Neon
+Se desarrolló un script de prueba de un solo uso que ejecutó los siguientes pasos:
+1. Generó un código aleatorio de alta entropía.
+2. Calculó su respectivo SHA-256.
+3. Insertó un registro ficticio asociado en Neon.
+4. Levantó el backend.
+5. Invocó la ruta `POST /api/titulos/verificar`.
+6. Probó código válido e inválido, validando el JSON devuelto.
+7. Eliminó exitosamente el registro de prueba.
+
+### Resultado de código válido
+```json
+HTTP Status: 200
+Respuesta: {
+  "encontrado": true,
+  "titulo": {
+    "nombreTitular": "Usuario de Prueba",
+    "documentoEnmascarado": "******1234",
+    "programa": "Programa de Prueba",
+    "tituloOtorgado": "Título de Prueba",
+    "fechaGrado": "2024-01-01",
+    "numeroActa": "ACTA-001",
+    "numeroRegistro": "REG-001",
+    "estado": "VIGENTE"
+  }
+}
+```
+
+### Resultado de código inválido
+```json
+HTTP Status: 404
+Respuesta: {
+  "encontrado": false,
+  "mensaje": "No se encontró un título asociado al código suministrado."
+}
+```
+
+### Eliminación del registro temporal
+Se confirmó la total limpieza del registro de prueba. La base de datos académica ha regresado a su estado original (vacía) de forma que no existan datos ficticios en Neon.
+
+### Elementos preservados
+- HTML, CSS y script del Frontend (su conexión con la API será en Fase 3B).
+- El servidor app.js y base de datos preexistente permanecieron intactos, salvo las integraciones propias de las nuevas rutas.
+
+### Archivos creados / modificados
+**Creados:**
+- `backend/src/routes/titulos.js`
+- `backend/src/controllers/titulosController.js`
+- `backend/src/services/titulosService.js`
+- `backend/src/utils/hashCodigo.js`
+
+**Modificados:**
+- `backend/src/app.js` (añadido enrutador)
+- `docs/HISTORIAL_PROYECTO.md` (registro de esta fase)
+
+### Pendientes para conectar el frontend
+- Reemplazar la validación `mock` temporal en el `script.js` público por peticiones de tipo `fetch` que invoquen `POST /api/titulos/verificar`.
+- Ajustar la presentación de errores visuales para coincidir con la respuesta `404` del servidor.
