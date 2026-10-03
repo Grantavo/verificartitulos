@@ -1,3 +1,20 @@
+let lastVerifiedCode = "";
+
+document.addEventListener("DOMContentLoaded", () => {
+  const codigoInput = document.getElementById("codigo");
+  const resultado = document.getElementById("resultado");
+
+  codigoInput.addEventListener("input", () => {
+    // Si el usuario modifica el código, se invalida el estado anterior
+    if (resultado.style.display !== "none") {
+      resultado.style.display = "none";
+      while (resultado.firstChild) {
+        resultado.removeChild(resultado.firstChild);
+      }
+    }
+  });
+});
+
 async function verificarTitulo() {
   const codigoInput = document.getElementById("codigo");
   const codigo = codigoInput.value.trim();
@@ -34,7 +51,6 @@ async function verificarTitulo() {
       body: JSON.stringify({ codigo })
     });
 
-    // En caso de que el servidor no responda con JSON o haya error 500
     if (response.status === 500) {
       throw new Error("Error del servidor");
     }
@@ -76,6 +92,14 @@ async function verificarTitulo() {
       agregarItem("Estado institucional", data.titulo.estado);
 
       resultado.appendChild(listaInfo);
+
+      // Botón de descarga
+      const btnDescarga = document.createElement("button");
+      btnDescarga.textContent = "Descargar documento";
+      btnDescarga.style.marginTop = "20px";
+      btnDescarga.onclick = () => descargarDocumento(codigo, btnDescarga);
+      resultado.appendChild(btnDescarga);
+
     } else {
       resultado.className = "resultado invalido";
       const mensajeError = document.createElement("p");
@@ -94,5 +118,52 @@ async function verificarTitulo() {
     // Restaurar el botón
     btn.disabled = false;
     btn.textContent = originalBtnText;
+  }
+}
+
+async function descargarDocumento(codigo, btnDescarga) {
+  const originalBtnText = btnDescarga.textContent;
+  btnDescarga.disabled = true;
+  btnDescarga.textContent = "Descargando...";
+
+  try {
+    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const apiDownloadUrl = isLocalhost ? 'http://localhost:3000/api/titulos/descargar' : '/api/titulos/descargar';
+
+    const response = await fetch(apiDownloadUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ codigo })
+    });
+
+    if (!response.ok) {
+      throw new Error("Error en la descarga");
+    }
+
+    const blob = await response.blob();
+    
+    if (blob.type !== 'application/pdf') {
+      throw new Error("El archivo recibido no es un PDF");
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "titulo_verificado.pdf";
+    document.body.appendChild(a);
+    a.click();
+    
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+  } catch (error) {
+    console.error("Error al descargar el documento:", error);
+    // Para no romper la validación exitosa, mostramos un alert o un parrafito de error temporal
+    alert("No fue posible descargar el documento en este momento.");
+  } finally {
+    btnDescarga.disabled = false;
+    btnDescarga.textContent = originalBtnText;
   }
 }

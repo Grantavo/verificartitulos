@@ -27,4 +27,24 @@ async function verificarTitulo(codigo) {
   return result.rows[0];
 }
 
-module.exports = { verificarTitulo };
+async function obtenerDocumentoTitulo(codigo) {
+  const hash = hashCodigo(codigo);
+  
+  const query = `
+    SELECT 
+      documento_pdf,
+      hash_pdf
+    FROM titulos
+    WHERE codigo_verificacion_hash = $1
+  `;
+  
+  const result = await pool.query(query, [hash]);
+  
+  if (result.rows.length === 0) {
+    return null;
+  }
+  
+  return result.rows[0];
+}
+
+module.exports = { verificarTitulo, obtenerDocumentoTitulo };

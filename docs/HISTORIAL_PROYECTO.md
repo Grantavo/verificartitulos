@@ -393,3 +393,117 @@ Se ejecutó un script de limpieza sobre Neon, eliminando por completo el registr
 - Implementar en el backend un sistema protegido de subida y almacenamiento privado de los documentos PDF.
 - Crear una ruta temporal con token expirante (o similar) para la descarga del PDF autenticada en una fase posterior.
 - Validar visualmente la página de forma manual por un desarrollador, ya que la automatización falló.
+
+## Fase 4A — Almacenamiento privado y descarga segura
+
+### Objetivo
+Eliminar el acceso público directo a los PDFs y crear un mecanismo robusto en el backend para descargarlos de forma segura mediante validación del código de verificación.
+
+### Almacenamiento privado creado
+Se creó un directorio privado en `backend/storage/private/titulos/`. Este directorio está excluido del control de versiones (vía `.gitignore`) para proteger documentos generados.
+
+### Retiro del PDF del directorio público
+El archivo `copia12752153.pdf` fue movido físicamente del directorio público principal a la nueva ruta segura `backend/storage/private/titulos/copia12752153.pdf`.
+*Pendiente de seguridad independiente:* El archivo original aún existe en el historial anterior de Git; en esta fase no se realizó reescritura del historial por instrucción expresa.
+
+### Endpoint POST /api/titulos/descargar
+Se implementó esta ruta que procesa la solicitud de descarga en lugar de enviar un enlace estático. 
+
+### SHA-256 y validación del código
+Al igual que en la ruta de verificación, la ruta de descarga exige y valida el código suministrado, calculando su hash SHA-256 mediante el módulo nativo `crypto` y buscándolo en la base de datos de manera segura.
+
+### Consulta parametrizada
+Se crearon nuevas funciones en `titulosService` que recuperan la ruta relativa del archivo y su hash desde la tabla `titulos`, utilizando parámetros SQL para evitar inyecciones.
+
+### Protección contra path traversal
+El controlador evalúa la ruta extraída de la base de datos (p. ej. `documento_pdf`) y utiliza `path.resolve` para contrastarla contra el directorio base estricto. Si la ruta intenta salir del directorio protegido (por ejemplo usando `../`), la descarga es rechazada inmediatamente protegiendo el sistema de archivos del servidor.
+
+### Verificación SHA-256 del documento
+Antes de entregar el archivo, el backend lee su contenido, calcula en tiempo real su SHA-256 y lo compara contra el `hash_pdf` guardado en la base de datos. Cualquier alteración en el archivo físico que rompa el hash resultará en un rechazo con HTTP 500 (Error interno).
+
+### Headers de seguridad
+El archivo validado se despacha forzando una descarga segura con los headers `Content-Disposition: attachment`, `Content-Type: application/pdf`, `Cache-Control: no-store` y `X-Content-Type-Options: nosniff`.
+
+### Pruebas realizadas
+Se utilizó un script automatizado `test_fase4a.js` con las siguientes acciones:
+1. Generó un PDF mínimo (`temporal_test.pdf`) y un código aleatorio con su hash en base de datos.
+2. Invocó la descarga segura obteniendo un flujo válido y HTTP 200.
+3. Se verificó el rechazo HTTP 404 al utilizar un código incorrecto.
+4. Se constató que `http://localhost:3000/storage/private/titulos/temporal_test.pdf` responde un 404 (no existe acceso público ni está servido por `express.static`).
+
+### Eliminación del registro y PDF temporal
+Tras el éxito de la prueba, el script automatizado eliminó el registro de la tabla `titulos` (id: 3) y borró físicamente el archivo `temporal_test.pdf`. 
+
+### Confirmación de que el almacenamiento no es público
+El servidor en ningún momento expone la carpeta `storage` a través de `app.use(express.static(...))`, garantizando la hermeticidad del almacenamiento.
+
+### Elementos preservados
+El diseño de la aplicación y la estructura original siguen intactas. El archivo PDF fue reubicado pero no alterado.
+
+### Archivos creados/modificados
+**Creados:**
+- Nueva ubicación física `backend/storage/private/titulos/copia12752153.pdf`.
+- Temporalmente `test_fase4a.js` (ya eliminado).
+
+**Modificados:**
+- `.gitignore`
+- `backend/src/routes/titulos.js`
+- `backend/src/controllers/titulosController.js`
+- `backend/src/services/titulosService.js`
+- `docs/HISTORIAL_PROYECTO.md`
+
+### Pendientes
+- **Fase 4B:** Conectar el frontend público, enlazando el botón para invocar de forma real esta ruta de descarga. (Completado).
+
+## Fase 4B — Integración frontend de descarga segura
+
+### Objetivo
+Conectar el frontend público al endpoint de descarga de forma segura, de manera que la descarga se solicite únicamente luego de una verificación exitosa, y el archivo fluya de forma hermética al navegador del usuario sin revelar enlaces públicos directos.
+
+### Botón de descarga condicionado
+Se modificó `script.js` para que el botón de "Descargar documento" se cree e inyecte dinámicamente en el DOM única y exclusivamente después de que la API de verificación devuelva un HTTP 200 con `encontrado: true`. Si el código no existe o hay un error, el botón no se dibuja.
+
+### Uso de Blob y Object URL
+Cuando el usuario pulsa en descargar, el frontend efectúa un HTTP POST enviando de nuevo el código verificado. Al recibir la respuesta del servidor y validar que el archivo es `application/pdf`, se utiliza `response.blob()` para crear una representación en memoria del archivo. Esto se enlaza a una URL virtual del navegador mediante `URL.createObjectURL(blob)`, lo que detona la descarga bajo el nombre neutro `titulo_verificado.pdf`.
+
+### Revocación del Object URL
+Para no dejar fugas de memoria o retener innecesariamente el archivo temporal en el navegador, el código revoca inmediatamente el Object URL mediante `URL.revokeObjectURL(url)` apenas se desencadena el clic sintético de descarga.
+
+### Ausencia de rutas públicas
+El navegador jamás toma conocimiento del campo `documento_pdf`, de ningún ID, hash ni de rutas en el servidor. La transacción ocurre enviando únicamente un código semántico que la base de datos se encarga de resolver internamente a una ruta privada.
+
+### Invalidación de descarga
+Se introdujo un detector en el campo de texto `codigo`. Si el usuario modifica siquiera un caracter tras una validación exitosa, el contenedor de resultados (junto con su botón de descarga) se vacía automáticamente. Esto exige una nueva verificación, impidiendo que el botón de descarga sea utilizado para un estado inconsistente.
+
+### Manejo de errores
+Errores genéricos de red o HTTP 500 al intentar la descarga disparan una alerta controlada: `"No fue posible descargar el documento en este momento."`, sin romper el DOM de la validación exitosa. En ningún caso se exponen trazas técnicas al usuario.
+
+### Pruebas realizadas
+- Se crearon registros ficticios y un archivo temporal desde Node (`test_fase4b.js`).
+- Se verificó que el endpoint valida el código (HTTP 200).
+- Se ejecutó el endpoint de descarga comprobando que se entrega el `Content-Type: application/pdf` correctamente, y que los bytes coinciden con los marcadores de un PDF válido (`%PDF-1.4`).
+- Se validó el flujo lógico estático (code review) para certificar las invalidaciones de DOM ante alteraciones de input.
+
+### Limpieza de datos temporales
+Al concluir la prueba, se automatizó el borrado del registro E2E en PostgreSQL y la eliminación física del archivo PDF temporal creado para la prueba. Posteriormente, se eliminó el script `test_fase4b.js`.
+
+### Archivos modificados
+- `script.js`
+- `docs/HISTORIAL_PROYECTO.md`
+
+### Elementos visuales preservados
+Se mantuvo la misma base visual original, su esquema responsive y gama de colores. El botón nuevo se adosa como un componente secundario siguiendo la estructura provista.
+
+### Validación visual manual (Completada)
+Se ejecutó exitosamente la validación manual de la interfaz y la descarga. Las observaciones confirmadas fueron:
+- El frontend fue servido manualmente en `http://localhost:5500`.
+- Se utilizó un código temporal de alta entropía para la prueba.
+- La verificación inicial devolvió correctamente los datos ficticios en la interfaz.
+- El botón `Descargar documento` apareció únicamente **después** de la verificación exitosa.
+- Al pulsarlo, el navegador ejecutó el flujo de descarga mediante `POST /api/titulos/descargar`.
+- El archivo fue descargado automáticamente con el nombre neutro `titulo_verificado.pdf`.
+- El frontend no utilizó, conoció ni generó ninguna URL pública del documento original.
+- El PDF utilizado era un archivo sintético temporal creado únicamente para probar el flujo.
+- El visor nativo del navegador mostró un error al intentar visualizar dicho PDF sintético porque no era un documento completo destinado a visualización visual; sin embargo, esto **no afectó** la validación del mecanismo de descarga, ya que los bytes fueron entregados correctamente por el backend en el flujo esperado.
+- El archivo PDF histórico `copia12752153.pdf` no fue utilizado en absoluto en esta prueba y permanece intacto, protegido en el almacenamiento privado.
+- Finalizada la validación, el registro temporal (ID: 5) y el archivo `manual_test_pdf.pdf` fueron eliminados de forma definitiva, asegurando que no queden datos ficticios de esta prueba en Neon ni basura en el almacenamiento privado.
