@@ -4,7 +4,6 @@ async function descargarPDF() {
 
   if (codigo === "MWBnS1nau8D5ByLW") {
     try {
-      // 1. Obtener fecha y hora
       const fechaHora = new Date().toLocaleString("es-CO", {
         day: "2-digit",
         month: "2-digit",
@@ -14,19 +13,14 @@ async function descargarPDF() {
         second: "2-digit",
       });
 
-      // 2. Cargar PDF original
-      const pdfUrl = "copia12752153.pdf"; // Asegúrate de tener este archivo
-      console.log("Cargando PDF...");
+      const pdfUrl = "copia12752153.pdf";
       const existingPdfBytes = await fetch(pdfUrl).then((res) =>
         res.arrayBuffer()
       );
 
-      // 3. Modificar PDF
-      console.log("Modificando PDF...");
       const pdfDoc = await PDFLib.PDFDocument.load(existingPdfBytes);
       const pages = pdfDoc.getPages();
 
-      // Agregar fecha a todas las páginas
       pages.forEach((page) => {
         page.drawText(`Fecha de descarga: ${fechaHora}`, {
           x: 20,
@@ -36,15 +30,13 @@ async function descargarPDF() {
         });
       });
 
-      // 4. Generar y descargar
-      console.log("Generando PDF modificado...");
       const modifiedPdfBytes = await pdfDoc.save();
       const blob = new Blob([modifiedPdfBytes], { type: "application/pdf" });
 
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
       link.download = `verificado_${fechaHora.replace(/[/:, ]/g, "-")}.pdf`;
-      document.body.appendChild(link); // ¡Esto es crucial!
+      document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
 

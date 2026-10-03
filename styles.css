@@ -20,8 +20,8 @@ font-family: 'Arial', sans-serif;
 
 .logo {
     display: block;
-    margin: 0 auto 30px auto; /* Aumenté el margen inferior */
-    width: 500px; /* Tamaño aumentado (ajusta este valor) */
+    margin: 0 auto 30px auto;
+    width: 500px;
     max-width: 100%; /* Para mantener responsividad */
     height: auto; /* Mantiene la proporción */
 }
@@ -29,8 +29,8 @@ font-family: 'Arial', sans-serif;
 h1 {
     color: #2c3e50;
     text-align: center;
-    margin: 0 0 30px 0; /* Sin margen superior */
-    font-size: 2em; /* Asegura buen tamaño de título */
+    margin: 0 0 30px 0;
+    font-size: 2em;
 }
 
 .input-group {
