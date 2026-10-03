@@ -343,3 +343,53 @@ Se confirmó la total limpieza del registro de prueba. La base de datos académi
 ### Pendientes para conectar el frontend
 - Reemplazar la validación `mock` temporal en el `script.js` público por peticiones de tipo `fetch` que invoquen `POST /api/titulos/verificar`.
 - Ajustar la presentación de errores visuales para coincidir con la respuesta `404` del servidor.
+
+## Fase 3B — Integración del frontend con la API
+
+### Objetivo
+Sustituir la validación estática local del frontend por una consulta real al endpoint `POST /api/titulos/verificar`, eliminando el hardcodeo de códigos y la manipulación de PDFs.
+
+### Estado anterior
+El frontend validaba un único código directamente en JavaScript (hardcodeado), cargaba un PDF desde la carpeta pública, lo modificaba usando `pdf-lib` para insertar una fecha y forzaba su descarga automática. El botón de acción decía "Verificar y Descargar".
+
+### Cambios realizados
+- Se eliminó completamente la librería externa `pdf-lib` de `index.html`.
+- Se cambió el texto del botón a "Verificar título" y su evento `onclick` a `verificarTitulo()`.
+- Se reescribió `script.js` para realizar solicitudes HTTP `fetch` seguras al backend.
+
+### Nueva comunicación frontend/backend
+La aplicación ahora captura el valor ingresado y llama al backend enviando un JSON con `{ "codigo": "..." }`. Determina dinámicamente si consultar la API en `http://localhost:3000` (desarrollo local) o usar una ruta relativa (para futura producción).
+
+### Eliminación de la manipulación directa del PDF
+Se removió el código relacionado a la carga, modificación local del texto de fecha y la descarga del PDF. Esto prepara el camino para que, en futuras fases, el documento se descargue desde un almacenamiento seguro autorizado únicamente por el servidor.
+
+### Manejo de respuestas y errores
+- **HTTP 200 (Encontrado):** Muestra de forma estructurada los datos enviados por la API, incluyendo el estado institucional (VIGENTE, ANULADO, etc.).
+- **HTTP 404 (No encontrado):** Muestra el mensaje de error devuelto por el servidor ("No se encontró un título asociado al código suministrado.").
+- **Error de red / Servidor 500:** Se captura genéricamente e informa al usuario que intente nuevamente ("No fue posible realizar la consulta en este momento.").
+
+### Medidas contra XSS
+Para evitar inyecciones de código malicioso, los datos recibidos desde la API se inyectan en el DOM creando nodos seguros (`document.createElement` y `document.createTextNode`) o mediante `textContent`, eliminando el uso de plantillas `innerHTML` para datos dinámicos.
+
+### Configuración de desarrollo (CORS)
+Para permitir que el frontend servido localmente en un puerto pueda consumir el backend en otro puerto (3000), se agregó configuración en `backend/src/app.js` soportando el origen de `localhost`/`127.0.0.1` dinámicamente y dejando la base lista mediante la variable `FRONTEND_ORIGIN` en `.env.example` para una configuración segura en producción, sin requerir la dependencia `cors`.
+
+### Pruebas end-to-end
+Se escribieron scripts temporales (`e2e_insert.js`, `e2e_fetch.js`, `e2e_cleanup.js`) que:
+1. Insertaron un registro de prueba "Estudiante E2E" con un hash SHA-256 en la base de datos Neon.
+2. Invocaron exitosamente a la API con un código válido (HTTP 200) y un código inválido (HTTP 404).
+3. Se revisó el código base (code review) para verificar que la UI cumple con el estado de "Consultando..." al someter peticiones, y bloquea el botón.
+*Nota:* La prueba visual automatizada completa mediante navegador falló debido a limitaciones técnicas del entorno de automatización del agente de IA, quedando pendiente su validación visual manual final en el frontend.
+
+### Eliminación del registro temporal
+Se ejecutó un script de limpieza sobre Neon, eliminando por completo el registro del usuario de prueba y dejando la base de datos en su estado original sin datos de prueba. Se borraron también los scripts temporales creados para esta ejecución.
+
+### Elementos visuales preservados
+- Diseño visual (colores, layout, tipografías).
+- Funcionalidad de CSS existente.
+- Estructura general de HTML de la landing.
+
+### Pendientes para la descarga segura
+- Implementar en el backend un sistema protegido de subida y almacenamiento privado de los documentos PDF.
+- Crear una ruta temporal con token expirante (o similar) para la descarga del PDF autenticada en una fase posterior.
+- Validar visualmente la página de forma manual por un desarrollador, ya que la automatización falló.

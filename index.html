@@ -6,8 +6,6 @@
     <title>Verificador de Títulos</title>
     <link rel="icon" href="icon.png"> 
     <link rel="stylesheet" href="styles.css">
-    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-
 </head>
 <body>
     <div class="container">
@@ -17,8 +15,7 @@
         <div class="input-group">
             <input type="text" id="codigo" placeholder="Ingrese su código de verificación">
         </div>
-
-        <button onclick="descargarPDF()">Verificar y Descargar</button>
+        <button onclick="verificarTitulo()" id="btn-verificar">Verificar título</button>
 
         <div id="resultado" class="resultado"></div>
     </div>

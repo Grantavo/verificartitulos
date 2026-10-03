@@ -1,55 +1,98 @@
-async function descargarPDF() {
-  const codigo = document.getElementById("codigo").value;
+async function verificarTitulo() {
+  const codigoInput = document.getElementById("codigo");
+  const codigo = codigoInput.value.trim();
   const resultado = document.getElementById("resultado");
+  const btn = document.getElementById("btn-verificar") || document.querySelector("button");
 
-  if (codigo === "MWBnS1nau8D5ByLW") {
-    try {
-      const fechaHora = new Date().toLocaleString("es-CO", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      });
-
-      const pdfUrl = "copia12752153.pdf";
-      const existingPdfBytes = await fetch(pdfUrl).then((res) =>
-        res.arrayBuffer()
-      );
-
-      const pdfDoc = await PDFLib.PDFDocument.load(existingPdfBytes);
-      const pages = pdfDoc.getPages();
-
-      pages.forEach((page) => {
-        page.drawText(`Fecha de descarga: ${fechaHora}`, {
-          x: 20,
-          y: 15,
-          size: 14,
-          color: PDFLib.rgb(1, 1, 1),
-        });
-      });
-
-      const modifiedPdfBytes = await pdfDoc.save();
-      const blob = new Blob([modifiedPdfBytes], { type: "application/pdf" });
-
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = `verificado_${fechaHora.replace(/[/:, ]/g, "-")}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      resultado.innerHTML = "<h3>✅ Validación exitosa</h3>";
-      resultado.className = "resultado valido";
-    } catch (error) {
-      console.error("Error detectado:", error);
-      resultado.innerHTML = "❌ Error al generar el PDF";
-      resultado.className = "resultado invalido";
-    }
-  } else {
-    resultado.innerHTML = "❌ Código inválido";
+  if (!codigo) {
+    resultado.textContent = "Por favor, ingrese un código de verificación.";
     resultado.className = "resultado invalido";
+    resultado.style.display = "block";
+    return;
   }
-  resultado.style.display = "block";
+
+  // Estado de carga
+  const originalBtnText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Consultando...";
+  resultado.style.display = "none";
+  // Limpiar contenido previo de forma segura
+  while (resultado.firstChild) {
+    resultado.removeChild(resultado.firstChild);
+  }
+
+  try {
+    // URL dinámica para desarrollo o producción
+    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const apiUrl = isLocalhost ? 'http://localhost:3000/api/titulos/verificar' : '/api/titulos/verificar';
+
+    const response = await fetch(apiUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ codigo })
+    });
+
+    // En caso de que el servidor no responda con JSON o haya error 500
+    if (response.status === 500) {
+      throw new Error("Error del servidor");
+    }
+
+    const data = await response.json();
+
+    resultado.style.display = "block";
+
+    if (response.ok && data.encontrado) {
+      resultado.className = "resultado valido";
+      
+      const tituloEncabezado = document.createElement("h3");
+      tituloEncabezado.textContent = "✅ Validación exitosa";
+      resultado.appendChild(tituloEncabezado);
+
+      const listaInfo = document.createElement("ul");
+      listaInfo.style.textAlign = "left";
+      listaInfo.style.listStyle = "none";
+      listaInfo.style.padding = "0";
+
+      const agregarItem = (etiqueta, valor) => {
+        if (valor) {
+          const li = document.createElement("li");
+          const strong = document.createElement("strong");
+          strong.textContent = `${etiqueta}: `;
+          li.appendChild(strong);
+          li.appendChild(document.createTextNode(valor));
+          listaInfo.appendChild(li);
+        }
+      };
+
+      agregarItem("Titular", data.titulo.nombreTitular);
+      agregarItem("Documento", data.titulo.documentoEnmascarado);
+      agregarItem("Programa", data.titulo.programa);
+      agregarItem("Título otorgado", data.titulo.tituloOtorgado);
+      agregarItem("Fecha de grado", data.titulo.fechaGrado);
+      agregarItem("Número de acta", data.titulo.numeroActa);
+      agregarItem("Número de registro", data.titulo.numeroRegistro);
+      agregarItem("Estado institucional", data.titulo.estado);
+
+      resultado.appendChild(listaInfo);
+    } else {
+      resultado.className = "resultado invalido";
+      const mensajeError = document.createElement("p");
+      mensajeError.textContent = data.mensaje || "No se encontró un título asociado al código suministrado.";
+      resultado.appendChild(mensajeError);
+    }
+
+  } catch (error) {
+    console.error("Error al consultar la API:", error);
+    resultado.style.display = "block";
+    resultado.className = "resultado invalido";
+    const mensajeFallo = document.createElement("p");
+    mensajeFallo.textContent = "No fue posible realizar la consulta en este momento. Intente nuevamente.";
+    resultado.appendChild(mensajeFallo);
+  } finally {
+    // Restaurar el botón
+    btn.disabled = false;
+    btn.textContent = originalBtnText;
+  }
 }
