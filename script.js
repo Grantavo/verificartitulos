@@ -13,6 +13,23 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
   });
+
+  // Fase 5A: Verificación directa mediante enlace
+  const params = new URLSearchParams(window.location.search);
+  const paramCodigo = params.get("codigo");
+
+  if (paramCodigo) {
+    const cleanCodigo = paramCodigo.trim();
+    if (cleanCodigo.length > 0 && cleanCodigo.length <= 200) {
+      codigoInput.value = cleanCodigo;
+      verificarTitulo(); // Ejecutar automáticamente
+    } else {
+      // Mensaje genérico para parámetro inválido sin hacer petición
+      resultado.textContent = "Por favor, ingrese un código de verificación válido.";
+      resultado.className = "resultado invalido";
+      resultado.style.display = "block";
+    }
+  }
 });
 
 async function verificarTitulo() {

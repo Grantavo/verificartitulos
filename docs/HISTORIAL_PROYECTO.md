@@ -507,3 +507,100 @@ Se ejecutó exitosamente la validación manual de la interfaz y la descarga. Las
 - El visor nativo del navegador mostró un error al intentar visualizar dicho PDF sintético porque no era un documento completo destinado a visualización visual; sin embargo, esto **no afectó** la validación del mecanismo de descarga, ya que los bytes fueron entregados correctamente por el backend en el flujo esperado.
 - El archivo PDF histórico `copia12752153.pdf` no fue utilizado en absoluto en esta prueba y permanece intacto, protegido en el almacenamiento privado.
 - Finalizada la validación, el registro temporal (ID: 5) y el archivo `manual_test_pdf.pdf` fueron eliminados de forma definitiva, asegurando que no queden datos ficticios de esta prueba en Neon ni basura en el almacenamiento privado.
+## Fase 5A — Verificación directa mediante enlace
+
+### Objetivo
+Permitir que el sistema reciba un código de verificación directamente desde la URL (ej. `?codigo=...`), rellene automáticamente el campo de texto y ejecute la validación sin intervención del usuario. Esto sienta las bases para la futura generación de códigos QR (Fase 5B).
+
+### Formato temporal
+A la espera de una infraestructura de producción con dominio institucional (donde podrá configurarse un rewrite como `/verificar/CODIGO`), se utilizó el formato clásico de query parameters: `http://localhost:5500/?codigo=CODIGO`.
+
+### Autollenado y ejecución automática
+En el frontend, el evento `DOMContentLoaded` analiza `URLSearchParams(window.location.search)`. Si se detecta un parámetro `codigo` válido, se asigna al campo del formulario y se invoca programáticamente la función `verificarTitulo()`.
+
+### Preservación y reutilización
+- La consulta manual tradicional se preserva intacta si la página se abre sin el parámetro.
+- No se duplicó la lógica de llamadas HTTP. El autollenado sencillamente reutiliza la misma rutina segura `POST /api/titulos/verificar` ya desarrollada.
+
+### Validaciones de entrada
+Antes de rellenar y enviar, el script efectúa las mismas validaciones de cliente:
+- Extrae y sanitiza el código con `trim()`.
+- Verifica que su longitud sea mayor a 0 y menor o igual a 200 caracteres.
+- Si el código no supera la validación (está vacío o es excesivo), no se realiza la llamada al servidor; se muestra el mensaje genérico de error de cliente ("Por favor, ingrese un código de verificación válido.").
+
+### Medidas de seguridad conservadas
+- El código no se almacena en `localStorage`, `sessionStorage`, cookies ni IndexedDB.
+- No se utilizan directivas inseguras como `innerHTML` para el volcado de datos.
+- Las consultas al backend siguen efectuándose estrictamente por POST para prevenir que intermediarios o proxies logueen el código de verificación o quede expuesto accidentalmente en el historial HTTP fuera de la primera navegación.
+
+### Pruebas realizadas
+- Se creó un script automatizado `test_fase5a.js` para generar un hash de entropía alta y un registro ficticio en la base de datos Neon (ID: 6).
+- Se ejecutó `fetch` para confirmar que `POST /api/titulos/verificar` respondió correctamente un HTTP 200 con el payload de datos para el código generado (`12bb42393d5a946bfe21cc811b537970`).
+- Se validó por code review que los comportamientos de lectura de URL, autollenado e invocación funcionarán correctamente en el DOM tras renderizar.
+
+### Limpieza de datos temporales
+Al concluir la ejecución, el script de backend conectó con Neon y eliminó con éxito el registro de prueba `ID: 6`. El propio script de test fue purgado del repositorio.
+
+### Pendientes
+- **Validación visual manual:** Pendiente comprobar interactivamente en el navegador cargando la query string `?codigo=...` y presenciando el autollenado y desencadenamiento automático.
+- **Fase 5B:** Generación de un código QR que encadene hacia este enlace dinámico. (Completado).
+- **Producción:** Configurar la ruta limpia o `rewrites` finales cuando se disponga de hosting y dominio oficial.
+
+## Fase 5B — Generación de QR para verificación
+
+### Objetivo
+Proveer una herramienta de generación de códigos QR de los enlaces directos (Phase 5A) usando scripts ejecutables por el servidor de forma segura, permitiendo adjuntar o imprimir físicamente dichos QRs.
+
+### Cierre de Fase 5A
+Previo a esta fase, se comprobó funcionalmente el mecanismo manual y se eliminó limpiamente el registro ficticio ID 7 para asegurar higiene total de la base de datos de producción.
+
+### Dependencia agregada
+Se autorizó y agregó exclusivamente la librería `qrcode` (instalada mediante npm) al backend por su carácter open source, ligereza y eficiencia.
+
+### Configuración URL de verificación
+Se introdujo una nueva variable de entorno: `PUBLIC_VERIFY_BASE_URL` (en `.env.example` y `.env`), apuntando actualmente a `http://localhost:5500/`. Este es el dominio base a partir del cual el QR armará la redirección (`?codigo=...`), garantizando flexibilidad para cuando el sistema cuente con un dominio de producción real (ej. `https://verificador.institucion.edu.co/`).
+
+### Construcción y archivo
+1. El script valida la variable de entorno, sanitiza y verifica el límite de caracteres del código provisto.
+2. Construye la URL concatenando la variable y el query param, obteniendo el `finalUrl` validado.
+3. El módulo `qrcode` procesa y exporta en formato PNG hacia un repositorio privado local: `backend/storage/private/qr/`. El nombre del archivo deriva estrictamente del parámetro `nombre` seguro proporcionado en la invocación (por motivos de prevención de Path Traversal).
+4. El almacenamiento de los archivos QR es estático y bloqueado al exterior; en ningún momento se expone vía `express.static`.
+
+### Por qué el QR se genera en la emisión
+Se dejó constancia expresa de un principio criptográfico vital: la base de datos de Neon resguarda exclusivamente el *hash criptográfico SHA-256* de los códigos para prevenir filtraciones masivas de títulos. Dado que un hash no es matemáticamente reversible a su texto plano, el sistema es fundamentalmente incapaz de "regenerar" la URL con su código en texto plano más adelante. El QR debe (por obligación de diseño) forjarse en el exacto instante de la creación y entrega del código verificado original al titulado.
+
+### Archivos creados
+- `backend/src/utils/buildVerifyUrl.js` (Helper de URL)
+- `backend/src/utils/generateQr.js` (Helper QR / I/O de archivos)
+- `backend/scripts/generate_qr.js` (Script ejecutable de consola)
+- `backend/storage/private/qr/.gitkeep`
+
+### Archivos modificados
+- `backend/package.json` (adición del script `qr:generate` y dependencia `qrcode`)
+- `backend/.env.example` y `backend/.env` (adición de `PUBLIC_VERIFY_BASE_URL`)
+- `docs/HISTORIAL_PROYECTO.md`
+
+### Elementos preservados
+- `copia12752153.pdf` original se encuentra intacto.
+- Frontend intacto.
+- Endpoints de verificación y descarga intactos.
+- Base de datos intacta.
+
+### Pruebas realizadas
+- Se ejecutó vía terminal `npm run qr:generate -- --codigo=7e578ac48e30e69752c1b9bd934b111b --nombre=test_usuario_qr`.
+- Se validó que el output por consola indicara la URL correcta (`http://localhost:5500/?codigo=...`) y la ruta correcta.
+- Se verificó exitosamente la creación del archivo PNG físico.
+
+### Validación visual manual (VALIDACIÓN LOCAL COMPLETADA)
+- El archivo QR generado fue localizado correctamente en la ruta privada: `backend/storage/private/qr/test_usuario_qr.png`.
+- El archivo PNG abrió correctamente sin presentar corrupción.
+- Visualmente se confirmó que contiene un código QR válido (no está vacío ni roto).
+- La URL codificada utilizada durante la prueba local fue exactamente: `http://localhost:5500/?codigo=7e578ac48e30e69752c1b9bd934b111b`.
+- La prueba local confirmó correctamente la generación y codificación técnica del QR.
+- **Nota técnica de red:** No se consideró fallo el hecho de que el QR escaneado con un teléfono móvil no logre abrir el verificador mediante `localhost`. Se documenta expresamente que `localhost` desde un celular enruta hacia el propio dispositivo móvil y no hacia el equipo de desarrollo.
+- El QR de prueba fue generado única y exclusivamente con fines de validación técnica local.
+- Se reitera que la carpeta `backend/storage/private/qr/` permanece rigurosamente fuera de exposición pública.
+- A lo largo de esta iteración **no** se modificó el esquema de base de datos PostgreSQL, **no** se modificó el frontend, **no** se modificó el flujo de descarga segura existente, y **no** se modificó el PDF histórico `copia12752153.pdf`.
+
+### Pendientes
+- **VALIDACIÓN EN PRODUCCIÓN CON URL INSTITUCIONAL REAL:** En el momento del pase a producción, `PUBLIC_VERIFY_BASE_URL` deberá reconfigurarse con la URL pública institucional definitiva. Cuando esta exista y sea públicamente accesible, los QRs generados a partir de ese instante sí podrán ser escaneados de manera efectiva por dispositivos móviles externos para dirigir al usuario directamente hacia el verificador oficial.
