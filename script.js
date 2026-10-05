@@ -84,9 +84,7 @@ async function verificarTitulo() {
       resultado.appendChild(tituloEncabezado);
 
       const listaInfo = document.createElement("ul");
-      listaInfo.style.textAlign = "left";
-      listaInfo.style.listStyle = "none";
-      listaInfo.style.padding = "0";
+      listaInfo.className = "resultado-lista";
 
       const agregarItem = (etiqueta, valor) => {
         if (valor) {
@@ -113,7 +111,7 @@ async function verificarTitulo() {
       // Botón de descarga
       const btnDescarga = document.createElement("button");
       btnDescarga.textContent = "Descargar documento";
-      btnDescarga.style.marginTop = "20px";
+      btnDescarga.className = "btn-secundario";
       btnDescarga.onclick = () => descargarDocumento(codigo, btnDescarga);
       resultado.appendChild(btnDescarga);
 

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="#e9eef3">
+  <!-- Soft Head -->
+  <circle cx="42" cy="28" r="17" />
+  <!-- Torso & Integrated shield -->
+  <path d="M 42,52 C 22,52 8,68 8,92 L 68,92 C 68,85 68,78 72,70 C 65,60 55,52 42,52 Z" />
+  <path fill-rule="evenodd" d="M 78,48 L 98,54 L 98,75 C 98,88 78,98 78,98 C 78,98 58,88 58,75 L 58,54 Z M 76,81 L 89,68 L 85,64 L 76,73 L 70,67 L 66,71 L 76,81 Z" />
+</svg>

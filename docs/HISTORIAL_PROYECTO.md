@@ -604,3 +604,58 @@ Se dejó constancia expresa de un principio criptográfico vital: la base de dat
 
 ### Pendientes
 - **VALIDACIÓN EN PRODUCCIÓN CON URL INSTITUCIONAL REAL:** En el momento del pase a producción, `PUBLIC_VERIFY_BASE_URL` deberá reconfigurarse con la URL pública institucional definitiva. Cuando esta exista y sea públicamente accesible, los QRs generados a partir de ese instante sí podrán ser escaneados de manera efectiva por dispositivos móviles externos para dirigir al usuario directamente hacia el verificador oficial.
+
+## Fase 6 — Adecuación visual del portal público
+
+### Decisión institucional y alcance
+Se recibió confirmación formal para **excluir el desarrollo de un panel administrativo**, descartándose temporalmente funciones de autenticación, CRUD y gestión interna. El alcance definitivo del proyecto se condensa en un servicio hiper-focalizado:
+`Código / QR → verificación → información del título → descarga segura del diploma`.
+
+### Adopción de identidad visual Universitas XXI
+Con autorización expresa de la institución matriz, se decidió rediseñar por completo la interfaz del frontend para adoptar la familia estética y paleta cromática de **Universitas XXI**, reemplazando el esquema genérico inicial.
+
+### Activos oficiales
+- Se descargaron y almacenaron estáticamente dos activos fundamentales desde los repositorios públicos (sin recurrir al hotlinking de producción):
+  - **Logo principal:** `assets/universitasxxi/logo-universitasxxi.png`
+  - **Favicon:** `assets/universitasxxi/favicon.png`
+- El antiguo `icon.png` y `logo_login-SEU-altaCalidad.png` fueron preservados en disco, pero retirados del DOM público.
+
+### Rediseño UI/UX (Fidelidad a UXXI)
+1. **Fondo ambiental:** Se sustituyó la antigua imagen de fondo por un gradiente inmersivo CSS oscuro (azul marino, tintes violetas y cyan profundo).
+2. **Tarjeta translúcida:** El contenedor blanco de verificación se transformó en una tarjeta oscura con efecto `backdrop-filter: blur()`, sombras sutiles y bordes redondeados orgánicos.
+3. **Botones e Inputs:** Se eliminaron los bordes duros. El campo de texto adoptó un fondo semitransparente oscuro con foco brillante, y los botones pasaron a utilizar degradados en la familia del azul institucional y naranja Universitas XXI (para acciones secundarias como la descarga).
+4. **Resultados de validación:** Se eliminaron los contenedores de éxito/error saturados (verdes y rojos puros), sustituyéndose por versiones atenuadas (opacidad baja) que encajan fluidamente en el dark-theme de la tarjeta central, manteniendo un altísimo grado de legibilidad tipográfica en blanco y gris.
+5. **Composición general:** Se removió el footer genérico y se dispuso todo en un bloque vertical centrado absoluto, jerarquizando el logotipo oficial coronando la vista.
+
+### Conservación funcional
+El cambio visual fue de índole estrictamente estética y estructural en el DOM (`index.html` y `styles.css`). La lógica intrínseca, resguardada en `script.js` y en el servidor, no sufrió alteración:
+- Permanece intacta la validación de tokens por URL.
+- No se variaron los endpoints de conexión a base de datos.
+- Las consultas siguen siendo asíncronas y seguras.
+- Se respetó la lógica de estado (botones "Consultando...", deshabilitaciones en caliente).
+- Los resultados dinámicos simplemente acogieron clases predefinidas (ej. `resultado-lista`) para que el CSS nativo las estilice en tiempo de ejecución.
+
+### Archivos creados
+- `assets/universitasxxi/logo-universitasxxi.png`
+- `assets/universitasxxi/favicon.png`
+
+### Archivos modificados
+- `index.html` (reestructuración de nodos)
+- `styles.css` (sobrescritura completa)
+- `script.js` (adición focal de clases CSS para evitar inlines duros)
+- `docs/HISTORIAL_PROYECTO.md`
+
+### Validación visual local (Completada)
+Se ha documentado de forma breve la finalización de la fase visual:
+
+- adopción de identidad visual Universitas XXI autorizada institucionalmente;
+- assets visuales almacenados localmente;
+- rediseño de la pantalla pública de verificación;
+- tarjeta y formulario responsive;
+- adaptación específica para viewports de poca altura;
+- acceso directo mediante ?codigo=... ya integrado;
+- generación local de QR para nuevos títulos ya integrada;
+- lógica de verificación y descarga segura sin cambios;
+- panel administrativo fuera del alcance aprobado actual;
+- validación visual local completada;
+- pendiente únicamente validación con URL institucional real en producción.

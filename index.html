@@ -3,14 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verificador de Títulos</title>
-    <link rel="icon" href="icon.png"> 
+    <title>Verificación de Títulos</title>
+    <link rel="icon" href="assets/universitasxxi/favicon.png"> 
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div class="container">
-        <img src="logo_login-SEU-altaCalidad.png" alt="Logo" class="logo">
-        <h1>Verificación de Títulos</h1>
+    <div class="login-logo-hero">
+        <img src="assets/universitasxxi/logo-universitasxxi.png" alt="Logo Universitas XXI" class="logo">
+    </div>
+    
+    <div class="container verificacion-card">
+        <div class="titulo-seguro-header">
+            <img src="assets/universitasxxi/user-shield-solid.svg" alt="Icono Título Seguro" class="icono-seguro">
+            <h1>Título Seguro</h1>
+        </div>
+        <p class="subtitle">Verificación de Títulos</p>
+        <p class="text-secondary">Consulta la autenticidad de un título mediante su código de verificación</p>
         
         <div class="input-group">
             <input type="text" id="codigo" placeholder="Ingrese su código de verificación">
@@ -19,10 +27,6 @@
 
         <div id="resultado" class="resultado"></div>
     </div>
-
-    <footer>
-        <p>© 2025 Sistema de Verificación de Títulos. Todos los derechos reservados.</p>
-    </footer>
 
     <script src="script.js"></script>
 </body>
