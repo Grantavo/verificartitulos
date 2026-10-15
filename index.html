@@ -3,31 +3,49 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verificación de Títulos</title>
+    <title>Título Seguro</title>
     <link rel="icon" href="assets/universitasxxi/favicon.png"> 
     <link rel="stylesheet" href="styles.css">
+    <script>
+        (function() {
+            var params = new URLSearchParams(window.location.search);
+            if (params.has('codigo')) {
+                var codigo = params.get('codigo');
+                var isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+                var targetPath = isLocal ? '/descargartitulo.html' : '/descargartitulo';
+                var targetUrl = new URL(targetPath, window.location.origin);
+                targetUrl.searchParams.set('codigo', codigo);
+                window.location.replace(targetUrl.toString());
+            }
+        })();
+    </script>
 </head>
-<body>
+<body class="home-page">
     <div class="login-logo-hero">
         <img src="assets/universitasxxi/logo-universitasxxi.png" alt="Logo Universitas XXI" class="logo">
     </div>
     
-    <div class="container verificacion-card">
+    <div class="container home-card">
         <div class="titulo-seguro-header">
             <img src="assets/universitasxxi/user-shield-solid.svg" alt="Icono Título Seguro" class="icono-seguro">
-            <h1>Título Seguro</h1>
+            <h1 class="home-title">Título Seguro</h1>
         </div>
-        <p class="subtitle">Verificación de Títulos</p>
-        <p class="text-secondary">Consulta la autenticidad de un título mediante su código de verificación</p>
+        <p class="subtitle home-subtitle">Selecciona el tipo de acceso que deseas utilizar</p>
         
-        <div class="input-group">
-            <input type="text" id="codigo" placeholder="Ingrese su código de verificación">
+        <div class="home-role-actions">
+            <a href="/gestor/login/" class="home-role-button">
+                <img src="assets/universitasxxi/briefcase-solid.svg" alt="" class="home-role-icon" aria-hidden="true">
+                Acceder como gestor
+            </a>
+            <a href="/universidad/login/" class="home-role-button">
+                <img src="assets/universitasxxi/building-columns-solid.svg" alt="" class="home-role-icon" aria-hidden="true">
+                Acceder como universidad
+            </a>
+            <a href="/alumno/login/" class="home-role-button">
+                <img src="assets/universitasxxi/graduation-cap-solid.svg" alt="" class="home-role-icon" aria-hidden="true">
+                Acceder como alumno
+            </a>
         </div>
-        <button onclick="verificarTitulo()" id="btn-verificar">Verificar título</button>
-
-        <div id="resultado" class="resultado"></div>
     </div>
-
-    <script src="script.js"></script>
 </body>
 </html>

@@ -659,3 +659,14 @@ Se ha documentado de forma breve la finalización de la fase visual:
 - panel administrativo fuera del alcance aprobado actual;
 - validación visual local completada;
 - pendiente únicamente validación con URL institucional real en producción.
+
+---
+
+## Separación de rutas públicas, Home institucional, logins por rol y preparación para Vercel
+
+### Resumen de cambios
+- **Nueva Home institucional (`/`):** Implementación de la página de inicio en `index.html` con identidad visual Universitas XXI, tarjeta translúcida y accesos directos por rol para Gestor, Universidad y Alumno.
+- **Traslado de verificación a `/descargartitulo`:** Preservación íntegra de la pantalla funcional de verificación y descarga en `descargartitulo.html`.
+- **Compatibilidad con URLs antiguas `/?codigo=`:** Detección automática en `index.html` mediante `URLSearchParams` y redirección inmediata y transparente (`window.location.replace`) hacia `/descargartitulo.html?codigo=` en local o `/descargartitulo?codigo=` en producción.
+- **Logins visuales por rol:** Creación de las interfaces de acceso `/gestor/login/`, `/universidad/login/` y `/alumno/login/` con contexto visual por rol, nuevos iconos SVG locales (sobre y candado), prevención de envíos remotos y atributos `data-future-route` preparados para registro y recuperación de contraseña.
+- **Preparación de Express para Vercel:** Creación de `backend/src/index.js` como entrypoint serverless que exporta la instancia de Express sin alterar la ejecución local vía `backend/src/server.js`. Configuración de `cleanUrls: true` en `vercel.json`.

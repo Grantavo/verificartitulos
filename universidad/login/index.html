@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acceso Universidad - Título Seguro</title>
+    <link rel="icon" href="/assets/universitasxxi/favicon.png"> 
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="login-role-page">
+    <div class="login-logo-hero">
+        <img src="/assets/universitasxxi/logo-universitasxxi.png" alt="Logo Universitas XXI" class="logo">
+    </div>
+
+    <div class="container login-role-card">
+        <div class="titulo-seguro-header login-role-header">
+            <img src="/assets/universitasxxi/user-shield-solid.svg" alt="Icono Título Seguro" class="icono-seguro">
+            <h1 class="login-role-title">Título Seguro</h1>
+        </div>
+        <p class="subtitle login-role-description">
+            <span>Introduce tus datos de acceso como universidad</span>
+            <img src="/assets/universitasxxi/building-columns-solid.svg" alt="" class="login-role-context-icon" aria-hidden="true">
+        </p>
+
+        <form class="login-form" onsubmit="event.preventDefault();">
+            <div class="login-field">
+                <label for="email" class="sr-only">Correo electrónico</label>
+                <img src="/assets/universitasxxi/envelope-solid.svg" alt="" class="login-field-icon" aria-hidden="true">
+                <input type="email" id="email" name="email" class="login-field-input" placeholder="Correo electrónico" autocomplete="email" required>
+            </div>
+
+            <div class="login-field">
+                <label for="password" class="sr-only">Contraseña</label>
+                <img src="/assets/universitasxxi/lock-solid.svg" alt="" class="login-field-icon" aria-hidden="true">
+                <input type="password" id="password" name="password" class="login-field-input" placeholder="Contraseña" autocomplete="current-password" required>
+            </div>
+
+            <div class="login-options">
+                <a href="#" class="login-option-link" data-future-route="/universidad/registro" onclick="event.preventDefault();">Registro</a>
+                <a href="#" class="login-option-link" data-future-route="/universidad/recuperar-contrasena" onclick="event.preventDefault();">¿Has olvidado la contraseña?</a>
+            </div>
+
+            <button type="submit" class="login-submit">Entrar</button>
+        </form>
+    </div>
+</body>
+</html>

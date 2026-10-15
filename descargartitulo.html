@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificación de Títulos</title>
+    <link rel="icon" href="assets/universitasxxi/favicon.png"> 
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="login-logo-hero">
+        <img src="assets/universitasxxi/logo-universitasxxi.png" alt="Logo Universitas XXI" class="logo">
+    </div>
+    
+    <div class="container verificacion-card">
+        <div class="titulo-seguro-header">
+            <img src="assets/universitasxxi/user-shield-solid.svg" alt="Icono Título Seguro" class="icono-seguro">
+            <h1>Título Seguro</h1>
+        </div>
+        <p class="subtitle">Verificación de Títulos</p>
+        <p class="text-secondary">Consulta la autenticidad de un título mediante su código de verificación</p>
+        
+        <div class="input-group">
+            <input type="text" id="codigo" placeholder="Ingrese su código de verificación">
+        </div>
+        <button onclick="verificarTitulo()" id="btn-verificar">Verificar título</button>
+
+        <div id="resultado" class="resultado"></div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
