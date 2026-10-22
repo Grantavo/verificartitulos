@@ -159,7 +159,15 @@ async function descargar(req, res) {
     const font = await pdfDocument.embedFont(StandardFonts.Helvetica);
     const now = new Date();
     const dateParts = getBogotaDateParts(now);
-    const downloadId = `DL-${dateParts.year}${dateParts.month}${dateParts.day}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    const timeParts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'America/Bogota',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23'
+    }).formatToParts(now);
+    const timeValues = Object.fromEntries(timeParts.map(({ type, value }) => [type, value]));
+    const downloadId = `DL-${dateParts.year}${dateParts.month}${dateParts.day}-${timeValues.hour}${timeValues.minute}${timeValues.second}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
     const markText = [
       'COPIA DESCARGADA DESDE TÍTULO SEGURO',
       `Descarga: ${formatBogotaTimestamp(now)}`,
@@ -169,22 +177,23 @@ async function descargar(req, res) {
     ];
 
     for (const page of pdfDocument.getPages()) {
-      const { width } = page.getSize();
       const fontSize = 8;
       const lineHeight = 10;
       const leftMargin = 36;
-      const rightMargin = 36;
+      const bottomMargin = 54;
+      const textInset = 8;
+      const maxBlockWidth = Math.min(168, page.getWidth() - leftMargin - 36);
       const lines = markText.flatMap((text) =>
-        wrapText(text, font, fontSize, width - leftMargin - rightMargin)
+        wrapText(text, font, fontSize, maxBlockWidth - (textInset * 2))
       );
 
       lines.forEach((text, index) => {
         page.drawText(text, {
-          x: leftMargin,
-          y: page.getHeight() - 28 - (index * lineHeight),
+          x: leftMargin + textInset,
+          y: bottomMargin + textInset + ((lines.length - index - 1) * lineHeight),
           size: fontSize,
           font,
-          color: rgb(0.2, 0.2, 0.2)
+          color: rgb(0, 0, 0)
         });
       });
     }
