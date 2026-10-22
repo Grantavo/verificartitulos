@@ -3,8 +3,9 @@
   "cleanUrls": true,
   "rewrites": [
     {
-      "source": "/api/*",
-      "destination": "https://verificartitulos-api.vercel.app/api/*"
+      "source": "/api/:path*",
+      "destination": "https://verificartitulos-api.vercel.app/api/:path*"
     }
   ]
 }
+
