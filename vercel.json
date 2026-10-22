@@ -1,4 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "cleanUrls": true
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/api/*",
+      "destination": "https://verificartitulos-api.vercel.app/api/*"
+    }
+  ]
 }

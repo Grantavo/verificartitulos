@@ -4,3 +4,7 @@ node_modules/
 backend/storage/private/**/*.pdf
 backend/storage/private/qr/*
 !backend/storage/private/qr/.gitkeep
+.vercel
+.env
+.env.local
+.env.*.local

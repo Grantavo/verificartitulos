@@ -1,0 +1,9 @@
+ALTER TABLE titulos
+ALTER COLUMN nombre_titular DROP NOT NULL,
+ALTER COLUMN tipo_documento DROP NOT NULL,
+ALTER COLUMN documento_enmascarado DROP NOT NULL,
+ALTER COLUMN programa DROP NOT NULL,
+ALTER COLUMN titulo_otorgado DROP NOT NULL,
+ALTER COLUMN fecha_grado DROP NOT NULL,
+ALTER COLUMN numero_acta DROP NOT NULL,
+ALTER COLUMN numero_registro DROP NOT NULL;

@@ -80,33 +80,20 @@ async function verificarTitulo() {
       resultado.className = "resultado valido";
       
       const tituloEncabezado = document.createElement("h3");
-      tituloEncabezado.textContent = "✅ Validación exitosa";
+      tituloEncabezado.textContent = "Validación exitosa";
       resultado.appendChild(tituloEncabezado);
 
-      const listaInfo = document.createElement("ul");
-      listaInfo.className = "resultado-lista";
+      const mensajeVerificado = document.createElement("p");
+      mensajeVerificado.textContent = "Documento verificado";
+      resultado.appendChild(mensajeVerificado);
 
-      const agregarItem = (etiqueta, valor) => {
-        if (valor) {
-          const li = document.createElement("li");
-          const strong = document.createElement("strong");
-          strong.textContent = `${etiqueta}: `;
-          li.appendChild(strong);
-          li.appendChild(document.createTextNode(valor));
-          listaInfo.appendChild(li);
-        }
-      };
+      const estado = document.createElement("p");
+      estado.textContent = "Estado: VIGENTE";
+      resultado.appendChild(estado);
 
-      agregarItem("Titular", data.titulo.nombreTitular);
-      agregarItem("Documento", data.titulo.documentoEnmascarado);
-      agregarItem("Programa", data.titulo.programa);
-      agregarItem("Título otorgado", data.titulo.tituloOtorgado);
-      agregarItem("Fecha de grado", data.titulo.fechaGrado);
-      agregarItem("Número de acta", data.titulo.numeroActa);
-      agregarItem("Número de registro", data.titulo.numeroRegistro);
-      agregarItem("Estado institucional", data.titulo.estado);
-
-      resultado.appendChild(listaInfo);
+      const mensajeDescarga = document.createElement("p");
+      mensajeDescarga.textContent = "El documento está disponible para descarga.";
+      resultado.appendChild(mensajeDescarga);
 
       // Botón de descarga
       const btnDescarga = document.createElement("button");

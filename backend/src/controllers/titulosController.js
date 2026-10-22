@@ -42,9 +42,76 @@ async function verificar(req, res) {
   }
 }
 
-const fs = require('fs');
-const path = require('path');
 const crypto = require('crypto');
+const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
+
+function getBogotaDateParts(date) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Bogota',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(date);
+
+  return Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+}
+
+function formatBogotaTimestamp(date) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'America/Bogota',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+
+  return `${values.year}-${values.month}-${values.day} ${values.hour}:${values.minute} COT`;
+}
+
+function wrapText(text, font, fontSize, maxWidth) {
+  const words = text.split(' ');
+  const lines = [];
+  let line = '';
+
+  for (const word of words) {
+    if (font.widthOfTextAtSize(word, fontSize) > maxWidth) {
+      if (line) {
+        lines.push(line);
+        line = '';
+      }
+
+      let part = '';
+      for (const character of word) {
+        if (part && font.widthOfTextAtSize(`${part}${character}`, fontSize) > maxWidth) {
+          lines.push(part);
+          part = character;
+        } else {
+          part += character;
+        }
+      }
+      line = part;
+      continue;
+    }
+
+    const candidate = line ? `${line} ${word}` : word;
+
+    if (line && font.widthOfTextAtSize(candidate, fontSize) > maxWidth) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  }
+
+  if (line) {
+    lines.push(line);
+  }
+
+  return lines;
+}
 
 async function descargar(req, res) {
   try {
@@ -70,39 +137,65 @@ async function descargar(req, res) {
       return res.status(404).json({ error: "Documento no disponible." });
     }
 
-    // Protección contra Path Traversal
-    const basePath = path.resolve(__dirname, '../../storage/private/titulos');
-    const targetPath = path.resolve(basePath, titulo.documento_pdf);
+    const { get } = await import('@vercel/blob');
+    const blob = await get(titulo.documento_pdf, { access: 'private' });
 
-    if (!targetPath.startsWith(basePath)) {
-      console.error('Intento de path traversal detectado');
+    if (!blob?.stream) {
       return res.status(404).json({ error: "Documento no disponible." });
     }
 
-    if (!fs.existsSync(targetPath)) {
-      console.error('El archivo físico no existe en:', targetPath);
-      return res.status(404).json({ error: "Documento no disponible." });
+    const chunks = [];
+    for await (const chunk of blob.stream) {
+      chunks.push(Buffer.from(chunk));
+    }
+    const fileBuffer = Buffer.concat(chunks);
+    const fileHash = crypto.createHash('sha256').update(fileBuffer).digest('hex');
+
+    if (fileHash !== titulo.hash_pdf) {
+      return res.status(500).json({ error: "Error interno del servidor." });
     }
 
-    // Verificación de integridad SHA-256 si hay hash almacenado
-    if (titulo.hash_pdf) {
-      const fileBuffer = await fs.promises.readFile(targetPath);
-      const fileHash = crypto.createHash('sha256').update(fileBuffer).digest('hex');
-      
-      if (fileHash !== titulo.hash_pdf) {
-        console.error(`Inconsistencia de hash en documento PDF. Esperado: ${titulo.hash_pdf}, Obtenido: ${fileHash}`);
-        return res.status(500).json({ error: "Error interno del servidor." });
-      }
+    const pdfDocument = await PDFDocument.load(fileBuffer);
+    const font = await pdfDocument.embedFont(StandardFonts.Helvetica);
+    const now = new Date();
+    const dateParts = getBogotaDateParts(now);
+    const downloadId = `DL-${dateParts.year}${dateParts.month}${dateParts.day}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    const markText = [
+      'COPIA DESCARGADA DESDE TÍTULO SEGURO',
+      `Descarga: ${formatBogotaTimestamp(now)}`,
+      `Código: ${codigo}`,
+      `ID descarga: ${downloadId}`,
+      'Verifique en: titulos-universitasxxi.online/descargartitulo'
+    ];
+
+    for (const page of pdfDocument.getPages()) {
+      const { width } = page.getSize();
+      const fontSize = 8;
+      const lineHeight = 10;
+      const leftMargin = 36;
+      const rightMargin = 36;
+      const lines = markText.flatMap((text) =>
+        wrapText(text, font, fontSize, width - leftMargin - rightMargin)
+      );
+
+      lines.forEach((text, index) => {
+        page.drawText(text, {
+          x: leftMargin,
+          y: page.getHeight() - 28 - (index * lineHeight),
+          size: fontSize,
+          font,
+          color: rgb(0.2, 0.2, 0.2)
+        });
+      });
     }
 
-    // Enviar archivo
+    const copyBuffer = Buffer.from(await pdfDocument.save());
+
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', 'attachment; filename="titulo.pdf"');
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-
-    const fileStream = fs.createReadStream(targetPath);
-    fileStream.pipe(res);
+    return res.status(200).send(copyBuffer);
 
   } catch (error) {
     console.error('Error al descargar título:', error);
