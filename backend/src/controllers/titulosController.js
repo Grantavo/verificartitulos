@@ -152,6 +152,7 @@ async function descargar(req, res) {
     const fileHash = crypto.createHash('sha256').update(fileBuffer).digest('hex');
 
     if (fileHash !== titulo.hash_pdf) {
+      console.error('ERROR: Discrepancia de integridad SHA-256');
       return res.status(500).json({ error: "Error interno del servidor." });
     }
 
