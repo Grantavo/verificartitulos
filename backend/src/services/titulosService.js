@@ -26,7 +26,7 @@ async function obtenerDocumentoTitulo(codigo) {
   const query = `
     SELECT 
       documento_pdf,
-      hash_pdf
+      hash_pdf,
       estado
     FROM titulos
     WHERE codigo_verificacion_hash = $1
