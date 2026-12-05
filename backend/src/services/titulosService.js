@@ -27,6 +27,7 @@ async function obtenerDocumentoTitulo(codigo) {
     SELECT 
       documento_pdf,
       hash_pdf
+      estado
     FROM titulos
     WHERE codigo_verificacion_hash = $1
       AND estado = 'VIGENTE'
